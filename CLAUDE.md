@@ -17,11 +17,9 @@ Business queries → `marketplace-dev-user-authenticated-resource` (4032). Logou
 
 ## ⚠️ NEVER run the mutation gate by hand
 
-`yarn test:mutation` is **hook-only** — `pre-push` calls it, nothing else does, not even to check one
-file or confirm a survivor is fixed. Never invoke `stryker` directly either. Rationale and how to
+`yarn test:mutation` is **CI-only** — `.github/workflows/gates.yml` runs it, nothing else does, not even to
+check one file or confirm a survivor is fixed. Never invoke `stryker` directly either. Rationale and how to
 reproduce a survivor without running the gate: [`REPO.md`](./REPO.md).
-⚠️ Since ADR-055 the script has a second caller, `.github/workflows/gates.yml`, which runs it on
-every pull request — two callers, both automated, and a hand is neither.
 
 ## ⚠️ Decided, not re-openable
 
@@ -45,9 +43,9 @@ already taken, against. Full survey: [`README.md`](./README.md).
 ## Tests & gates
 
 100% on all four coverage metrics, mutation score 100 — never narrow `test:cov` to one project to make it
-green (rule below). Suite internals: [`REPO.md`](./REPO.md). commit → secret guard, lint, types,
-coverage, Qodana. push → same + semgrep (SAST) + trivy (dependency advisories) + mutation, all blocking. Why:
-[`REPO.md`](./REPO.md).
+green (rule below). Suite internals: [`REPO.md`](./REPO.md). commit → main-branch and secret guards, staged-file
+lint, `yarn typecheck`. push → `yarn typecheck`. CI (`gates.yml`) → semgrep, trivy, lint, types, coverage,
+mutation; Qodana on a `v*` tag. Why: [`REPO.md`](./REPO.md).
 
 ## Rules
 
@@ -55,8 +53,10 @@ coverage, Qodana. push → same + semgrep (SAST) + trivy (dependency advisories)
 - Merged → delete branch: `git branch -d <slug>`. `-d` only. `-D` never.
 - **Push-on-request:** no `git push` unless the user asked for it in that message.
 - **Never lower a coverage or mutation threshold, and never remove a gate.** Threshold miss → write the
-  missing test. Bypasses (`SKIP_QODANA=1`, `--no-verify`) are gate removals: use only when the user says so.
+  missing test. Bypasses (`--no-verify`) are gate removals: use only when the user says so.
 - **Two spaces, not tabs** (ADR-058). prettier enforces it (`useTabs: false`, `tabWidth: 2`); eslint `indent` is pinned to 2 for `test/**` and `vitest.*.mts`. Shell scripts and git hooks keep tabs for their `<<-` heredocs.
 - **English only** — identifiers, comments, fixtures. No exception.
-- **`osv-scanner.toml` ignores `GHSA-vfj7-8cjw-p6xm` (braces, dev toolchain only) until 2027-01-15, under ADR-057.** The entry expires on purpose, so the Scorecard Vulnerabilities check and the pre-push floor fail again after that date: that is the review. Delete the entry when a patched `braces` exists.
+- **`osv-scanner.toml` ignores `GHSA-vfj7-8cjw-p6xm` (braces, dev toolchain only) until 2027-01-15, under
+  ADR-057.** The entry expires on purpose, so the Scorecard Vulnerabilities check and the `scorecard-floor` CI job
+  fail again after that date: that is the review. Delete the entry when a patched `braces` exists.
 - Domain query/mutation → **resource** svc. Token lifecycle → **authorization** svc.
