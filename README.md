@@ -63,10 +63,8 @@ which is why they are worth recording:
 
 ## Qodana
 
-Clean here as of 2026-08-07 — the token was added and the cloud project is `B5NEV`, so `SKIP_QODANA=1` is
-no longer needed. Since the environment file was repaired the hooks run it like everywhere else, so it
-needs invoking by hand only after a `--no-verify` commit — the one gate a bypass silently drops that
-nothing else re-runs:
+Clean here as of 2026-08-07 — the token was added and the cloud project is `B5NEV`. CI runs the scan on a `v*`
+tag and no hook does. By hand, with a `QODANA_TOKEN` in `.env`:
 
 ```sh
 SKIP_TESTS=1 ./qodana.sh --results-dir .qodana/results
