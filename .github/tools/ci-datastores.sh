@@ -97,13 +97,15 @@ if $mongo; then
 	owner_password="$value"
 	new_password
 	rw_password="$value"
-	mongo_eval "
+	# The passwords go in through the environment: as part of --eval they would show in the process list of the host.
+	CI_ROOT_PWD="$root_password" CI_OWNER_PWD="$owner_password" CI_RW_PWD="$rw_password" \
+		docker exec -e CI_ROOT_PWD -e CI_OWNER_PWD -e CI_RW_PWD "$prefix-mongo" mongosh --quiet --eval "
 		const admin = db.getSiblingDB('admin')
-		admin.createUser({ user: 'ciRoot', pwd: '$root_password', roles: [{ role: 'root', db: 'admin' }] })
-		admin.auth('ciRoot', '$root_password')
+		admin.createUser({ user: 'ciRoot', pwd: process.env.CI_ROOT_PWD, roles: [{ role: 'root', db: 'admin' }] })
+		admin.auth('ciRoot', process.env.CI_ROOT_PWD)
 		const target = db.getSiblingDB('$name')
-		target.createUser({ user: 'ciOwner', pwd: '$owner_password', roles: [{ role: 'dbOwner', db: '$name' }] })
-		target.createUser({ user: 'ciRw', pwd: '$rw_password', roles: [{ role: 'readWrite', db: '$name' }] })
+		target.createUser({ user: 'ciOwner', pwd: process.env.CI_OWNER_PWD, roles: [{ role: 'dbOwner', db: '$name' }] })
+		target.createUser({ user: 'ciRw', pwd: process.env.CI_RW_PWD, roles: [{ role: 'readWrite', db: '$name' }] })
 	" > /dev/null
 
 	# directConnection: the one member announces its port inside the container, not the published one.
@@ -164,7 +166,9 @@ user_password="$value"
 for i in 1 2 3; do
 	wait_for "$prefix-redis" 'the cluster never reached cluster_state:ok' cluster_is_ok "$((base + i))"
 	# ACLs are per node. The keys are held to the namespace the integration suites use.
-	answer="$(redis_admin "$((base + i))" ACL SETUSER itest reset on ">$user_password" '~marketplaceDev:itest:*' '&*' '+@all')"
+	# The password is the last rule and goes in on stdin (-x): as an argument it would show in the process list of the host.
+	answer="$(printf '%s' ">$user_password" | REDISCLI_AUTH="$admin_password" docker exec -i -e REDISCLI_AUTH "$prefix-redis" \
+		redis-cli -p "$((base + i))" -x ACL SETUSER itest reset on '~marketplaceDev:itest:*' '&*' '+@all')"
 	[ "$answer" = OK ] || {
 		echo "ci-datastores: ACL SETUSER failed on node $i" >&2
 		exit 1
