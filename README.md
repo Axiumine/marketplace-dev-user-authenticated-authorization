@@ -64,11 +64,7 @@ which is why they are worth recording:
 ## Qodana
 
 Clean here as of 2026-08-07 — the token was added and the cloud project is `B5NEV`. CI runs the scan on a `v*`
-tag and no hook does. By hand, with a `QODANA_TOKEN` in `.env`:
-
-```sh
-SKIP_TESTS=1 ./qodana.sh --results-dir .qodana/results
-```
+tag and no hook does, and there is no manual run.
 
 after `yarn test:cov` has written the lcov it reuses.
 
